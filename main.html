@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MTProto Proxy - Личный кабинет</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+    <!-- Header -->
+    <header class="gradient-bg p-6 text-center">
+        <h1 class="text-3xl font-bold mb-2">🚀 MTProto Proxy</h1>
+        <p class="text-blue-100">Быстрые и надежные прокси для Telegram</p>
+    </header>
+
+    <div id="app" class="max-w-4xl mx-auto p-6 space-y-8">
+        <!-- Авторизация -->
+        <div id="auth-section" class="bg-white/10 backdrop-blur-xl rounded-2xl p-8 text-center border border-white/20">
+            <div class="animate-pulse mb-6">
+                <div class="w-24 h-24 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full mx-auto mb-4"></div>
+            </div>
+            <h2 class="text-2xl font-bold mb-4">Авторизация через Telegram</h2>
+            <button id="auth-btn" class="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white px-8 py-4 rounded-xl font-semibold text-lg transition-all duration-300 transform hover:scale-105 shadow-2xl">
+                Подключить Telegram
+            </button>
+            <p class="text-gray-400 mt-4 text-sm">Нажмите кнопку для входа в личный кабинет</p>
+        </div>
+
+        <!-- Личный кабинет -->
+        <div id="dashboard" class="hidden">
+            <!-- Баланс и профиль -->
+            <div class="grid md:grid-cols-3 gap-6">
+                <div class="bg-white/10 backdrop-blur-xl rounded-2xl p-6 border border-white/20">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-400 text-sm">⭐ Stars</p>
+                            <p id="stars-balance" class="text-3xl font-bold">0</p>
+                        </div>
+                        <div class="w-16 h-16 bg-yellow-400/20 rounded-xl flex items-center justify-center">
+                            ⭐
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white/10 backdrop-blur-xl rounded-2xl p-6 border border-white/20 md:col-span-2">
+                    <div class="flex flex-col md:flex-row items-start md:items-center justify-between">
+                        <div>
+                            <p class="text-gray-400 text-sm">Пользователь</p>
+                            <p id="user-name" class="text-xl font-bold"></p>
+                        </div>
+                        <button id="buy-btn" class="bg-green-500 hover:bg-green-600 px-6 py-2 rounded-xl font-semibold mt-2 md:mt-0">
+                            Купить прокси
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Мои прокси -->
+            <div class="bg-white/10 backdrop-blur-xl rounded-2xl p-6 border border-white/20">
+                <h3 class="text-2xl font-bold mb-6 flex items-center">Мои прокси <span id="proxies-count" class="ml-2 bg-blue-500 text-sm px-3 py-1 rounded-full">(0)</span></h3>
+                <div id="proxies-list" class="space-y-4">
+                    <!-- Прокси карточки будут здесь -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Форма покупки -->
+        <div id="purchase-form" class="hidden bg-white/10 backdrop-blur-xl rounded-2xl p-8 border border-white/20">
+            <div class="flex justify-between items-center mb-8">
+                <h3 class="text-2xl font-bold">Покупка прокси</h3>
+                <button id="back-to-dashboard" class="text-gray-400 hover:text-white">
+                    ← Назад
+                </button>
+            </div>
+            
+            <div class="grid md:grid-cols-2 gap-8 mb-8">
+                <div>
+                    <label class="block text-sm font-semibold mb-2">Устройства</label>
+                    <input type="range" id="devices-slider" min="1" max="10" value="1" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                    <div class="flex justify-between mt-2">
+                        <span class="text-sm text-gray-400">1 устройство</span>
+                        <span id="devices-value" class="font-bold">1</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-2">Трафик (ГБ)</label>
+                    <input type="range" id="traffic-slider" min="10" max="1000" step="10" value="10" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-purple-500">
+                    <div class="flex justify-between mt-2">
+                        <span class="text-sm text-gray-400">10 ГБ</span>
+                        <span id="traffic-value" class="font-bold">10 ГБ</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-r from-green-500/20 to-blue-500/20 border border-green-500/30 rounded-xl p-6 mb-8">
+                <div class="flex justify-between items-center">
+                    <span class="text-xl font-bold">Стоимость: <span id="total-price" class="text-3xl">65 ₽</span></span>
+                    <div class="text-right">
+                        <p class="text-sm text-gray-300">База: 50₽</p>
+                        <p class="text-sm text-gray-300">Устройства: <span id="price-devices">10₽</span></p>
+                        <p class="text-sm text-gray-300">Трафик: <span id="price-traffic">5₽</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-4">
+                <button id="pay-stars" class="bg-yellow-500 hover:bg-yellow-600 text-black px-8 py-4 rounded-xl font-bold text-lg shadow-2xl transition-all duration-300 hover:scale-105">
+                    Оплатить ⭐ Stars
+                </button>
+                <button id="pay-rub" class="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 px-8 py-4 rounded-xl font-bold text-lg shadow-2xl transition-all duration-300 hover:scale-105">
+                    Оплатить картой (заглушка)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Telegram WebApp
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.enableClosingConfirmation();
+
+        let userProxies = [];
+        let authToken = localStorage.getItem('authToken') || '';
+
+        // Инициализация
+        async function init() {
+            if (tg.initDataUnsafe.user) {
+                await authUser();
+            }
+            setupEventListeners();
+            updateSliders();
+        }
+
+        // Авторизация
+        async function authUser() {
+            try {
+                const response = await fetch('/api/auth/telegram', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ initData: tg.initData })
+                });
+                const data = await response.json();
+                if (data.token) {
+                    authToken = data.token;
+                    localStorage.setItem('authToken', authToken);
+                    document.getElementById('auth-section').classList.add('hidden');
+                    document.getElementById('dashboard').classList.remove('hidden');
+                    loadUserData();
+                }
+            } catch (e) {
+                console.error('Auth error:', e);
+            }
+        }
+
+        // Загрузка данных пользователя
+        async function loadUserData() {
+            try {
+                const [balanceRes, proxiesRes] = await Promise.all([
+                    fetch('/api/user/stars', { headers: { 'x-auth-token': authToken } }),
+                    fetch('/api/user/proxies', { headers: { 'x-auth-token': authToken } })
+                ]);
+                const balance = await balanceRes.json();
+                const proxies = await proxiesRes.json();
+                
+                document.getElementById('stars-balance').textContent = balance.stars || 0;
+                document.getElementById('user-name').textContent = tg.initDataUnsafe.user?.first_name || 'Пользователь';
+                userProxies = proxies;
+                renderProxies();
+            } catch (e) {
+                console.error('Load data error:', e);
+            }
+        }
+
+        // Отрисовка прокси
+        function renderProxies() {
+            const container = document.getElementById('proxies-list');
+            document.getElementById('proxies-count').textContent = `(${userProxies.length})`;
+            
+            if (userProxies.length === 0) {
+                container.innerHTML = '<div class="text-center py-12 text-gray-400">Нет активных прокси. <br> <button id="buy-now" class="mt-4 bg-blue-500 hover:bg-blue-600 px-6 py-2 rounded-xl font-semibold">Купить первый</button></div>';
+                document.getElementById('buy-now')?.addEventListener('click', () => showPurchaseForm());
+                return;
+            }
+
+            container.innerHTML = userProxies.map(proxy => `
+                <div class="bg-gradient-to-r from-green-500/20 to-blue-500/20 border border-green-400/30 rounded-xl p-6 hover:scale-[1.02] transition-all duration-300">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h4 class="font-bold text-xl">${proxy.name}</h4>
+                            <p class="text-gray-300">Осталось: ${proxy.trafficLeft} ГБ</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="block text-sm text-gray-400">${new Date(proxy.expiresAt).toLocaleDateString()}</span>
+                            <span class="font-bold text-lg">${proxy.status === 'active' ? '🟢 Активен' : '🔴 Истёк'}</span>
+                        </div>
+                    </div>
+                    <div class="bg-black/50 rounded-lg p-4 mb-4">
+                        <p class="font-mono text-sm break-all">${proxy.config}</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="copyConfig('${proxy.config}')" class="flex-1 bg-blue-500 hover:bg-blue-600 px-4 py-2 rounded-lg text-sm font-semibold transition-colors">📋 Копировать</button>
+                        <a href="${proxy.tgLink}" class="flex-1 bg-green-500 hover:bg-green-600 px-4 py-2 rounded-lg text-center text-sm font-semibold transition-colors">🚀 Подключить</a>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function copyConfig(config) {
+            navigator.clipboard.writeText(config);
+            tg.showAlert('Конфиг скопирован!');
+        }
+
+        // Слайдеры покупки
+        function updateSliders() {
+            const devicesSlider = document.getElementById('devices-slider');
+            const trafficSlider = document.getElementById('traffic-slider');
+            const devicesValue = document.getElementById('devices-value');
+            const trafficValue = document.getElementById('traffic-value');
+
+            devicesSlider.addEventListener('input', (e) => {
+                const val = e.target.value;
+                devicesValue.textContent = val;
+                calculatePrice();
+            });
+
+            trafficSlider.addEventListener('input', (e) => {
+                const val = e.target.value;
+                trafficValue.textContent = val + ' ГБ';
+                calculatePrice();
+            });
+        }
+
+        function calculatePrice() {
+            const devices = parseInt(document.getElementById('devices-slider').value);
+            const traffic = parseInt(document.getElementById('traffic-slider').value);
+            const base = 50;
+            const devicesPrice = (devices - 1) * 10;
+            const trafficPrice = Math.ceil(traffic / 10) * 5;
+            const total = base + devicesPrice + trafficPrice;
+
+            document.getElementById('price-devices').textContent = devicesPrice + '₽';
+            document.getElementById('price-traffic').textContent = trafficPrice + '₽';
+            document.getElementById('total-price').textContent = total + ' ₽';
+        }
+
+        function showPurchaseForm() {
+            document.getElementById('dashboard').classList.add('hidden');
+            document.getElementById('purchase-form').classList.remove('hidden');
+        }
+
+        function showDashboard() {
+            document.getElementById('purchase-form').classList.add('hidden');
+            document.getElementById('dashboard').classList.remove('hidden');
+        }
+
+        // События
+        function setupEventListeners() {
+            document.getElementById('auth-btn').addEventListener('click', authUser);
+            document.getElementById('buy-btn').addEventListener('click', showPurchaseForm);
+            document.getElementById('back-to-dashboard').addEventListener('click', showDashboard);
+
+            document.getElementById('pay-rub').addEventListener('click', () => {
+                tg.showAlert('Оплата заглушка - прокси создан!');
+                createProxy();
+            });
+
+            document.getElementById('pay-stars').addEventListener('click', async () => {
+                try {
+                    const devices = document.getElementById('devices-slider').value;
+                    const traffic = document.getElementById('traffic-slider').value;
+                    const starsNeeded = 65; // упрощенно
+                    tg.showAlert(`Оплата ${starsNeeded} ⭐ Stars (заглушка)`);
+                    createProxy();
+                } catch (e) {
+                    tg.showAlert('Ошибка оплаты');
+                }
+            });
+        }
+
+        async function createProxy() {
+            try {
+                const devices = document.getElementById('devices-slider').value;
+                const traffic = document.getElementById('traffic-slider').value;
+                await fetch('/api/proxies', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'x-auth-token': authToken 
+                    },
+                    body: JSON.stringify({ devices: parseInt(devices), traffic_gb: parseInt(traffic) })
+                });
+                tg.showAlert('✅ Прокси создан!');
+                showDashboard();
+                loadUserData();
+            } catch (e) {
+                tg.showAlert('Ошибка создания прокси');
+            }
+        }
+
+        // Запуск
+        init();
+    </script>
+</body>
+</html>
